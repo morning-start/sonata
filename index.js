@@ -7,7 +7,7 @@ import { sessionKey } from './src/identity.js'
 import { Journal } from './src/journal.js'
 import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
-import { buildSpecText, buildVerifyText, specDirectory } from './src/spec.js'
+import { buildSpecText, buildTreeVerifyText, buildVerifyText, specDirectory } from './src/spec.js'
 import { archiveAll, archiveChange, checkChange } from './src/spec-check.js'
 import { describeSurface } from './src/surface.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
@@ -381,6 +381,14 @@ export function apply(ctx, config = {}) {
         const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
         // `verify` is the closing half of the loop: after the code exists, does every scenario
         // still hold? It reads the delta, so it needs the id, not a need.
+        if (word === 'verify' && !id) {
+          return buildTreeVerifyText({
+            directory: specDirectory(cwd),
+            personaDirectory: personas.spec.directory,
+            persona: personas.spec.text,
+            language: outputLanguage(locale),
+          })
+        }
         if (word === 'verify') {
           return buildVerifyText({
             id,
@@ -413,7 +421,7 @@ export function apply(ctx, config = {}) {
           // No id means bulk: every change that passes the shape check. One broken folder must not
           // block the rest — a tree with one half-written change is the normal state, and refusing
           // the batch would leave the good ones stuck forever.
-          const all = archiveAll(root)
+          const all = archiveAll(specDirectory(context.agent?.session?.header?.cwd))
           if (!all.total) return { kind: 'error', text: t('spec.nothingToArchive') }
           const lines = []
           if (all.archived.length) {
@@ -447,7 +455,7 @@ export function apply(ctx, config = {}) {
       },
       validate: (rawInput, t) => {
         const [word, id] = String(rawInput ?? '').trim().split(/\s+/)
-        if ((word === 'verify' || word === 'archive') && !id) return t('spec.needId')
+        if (word === 'archive' && !id && /^archive\s*$/.test(String(rawInput ?? '').trim())) return undefined
         return undefined
       },
     }, host),

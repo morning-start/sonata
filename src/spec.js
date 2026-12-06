@@ -106,3 +106,34 @@ export function buildSpecText({ task, directory, personaDirectory, persona, inst
     .filter((line) => line !== '')
     .join('\n')
 }
+/**
+ * `verify` with no id: does the whole spec tree still describe the code?
+ *
+ * A single id check answers "did this change land". This one answers the slower rot: a requirement
+ * no code proves any more, or a capability file nobody has touched since the code moved on. The
+ * deterministic half (shape, duplicates) is already enforced by `spec-check`; this asks for the
+ * half only reading code can answer.
+ */
+export function buildTreeVerifyText({ directory, personaDirectory, persona, language }) {
+  return [
+    '# Verify the whole spec tree against the code',
+    '',
+    `Read every capability file under ${directory}/specs/ — every requirement in it.`,
+    '',
+    'For each requirement, look for the code that makes it true and say **holds**, **drifted**, or',
+    '**cannot tell**, with the `file:line` you read. `drifted` means the requirement is still written',
+    'as a promise but the code no longer keeps it, or keeps something else. Do not rewrite any spec:',
+    'this reports, it does not edit.',
+    '',
+    'Output one table sorted by capability, then: `summary: <n> hold, <n> drifted, <n> cannot tell`.',
+    'List the drifted ones as `capability / requirement — what the code does instead`, one line each.',
+    '',
+    `Reference directory: ${personaDirectory}`,
+    '',
+    persona,
+    '',
+    language,
+  ]
+    .filter((line) => line !== '')
+    .join('\n')
+}
