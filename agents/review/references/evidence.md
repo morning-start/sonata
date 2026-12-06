@@ -31,3 +31,16 @@ The same defect is P0 or P3 depending on who can reach it. Trace at least one ro
 ## Reporting limits
 
 When you could not check something that a reader would assume you checked — a generated file, a vendored dependency, a test suite that needs credentials — write it in `limitations`. An honest gap is worth more than a confident silence.
+
+## `adversarial`: same role, opposite stance
+
+`/sonata-review adversarial` judges the change as an attacker, not as an author. The difference is
+only the question, so it stays a parameter rather than a second command:
+
+- author: "is this correct?" — you look for the defect and name the path to it.
+- attacker: "how do I break this?" — you look for the input, the order, the state that makes it do
+  the wrong thing, and you **must** show the command and its output. No repro, no finding.
+
+Attacker mode keeps every verified finding (there is no single winner) and **fixes nothing**. When a
+finding needs three independent attackers with their own trees, that is `/sonata-interrogate`, not
+this parameter.

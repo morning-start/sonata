@@ -116,3 +116,15 @@ One row per capability, with enough to act on without reopening the repository:
 - **Batch** is the design's suggested batch number, or empty. Filling it is what lets
   the audit feed the plan instead of sitting beside it.
 - **ID** is stable (`A1`, `A2`…) so a later audit can say "A7 is now wired".
+## `perf`: the numbers are the subject
+
+`/sonata-audit perf` audits a performance claim the way the rest of this role audits a capability:
+is the number real, and what does it not cover?
+
+Five things to demand before believing one: the **limiter** (what actually bound it), the
+**conditions** (hardware, dataset size, concurrency), the **error bars** (repeat runs, variance),
+the **baseline** (what it was before, measured the same way), and whether the work **happened at all**
+(a "speedup" in a code path nothing calls is not a speedup).
+
+Verdict per claim: `real`, `partial` (the direction is right, the magnitude is not), `fake`, or
+`cannot tell` — the same four states as a capability, because the question is the same one.

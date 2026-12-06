@@ -79,3 +79,4 @@ If a reference path is unreadable, continue from this file.
 | --- |
 | `references/rule-table.md` — writing a row, or deciding `enforced` vs `documented` |
 | `references/levels.md` — choosing where to fix, with examples of each level in this repo |
+| `examples/rule-row.md` — writing a rule-table row, or judging whether an existing row is a guard or a note |

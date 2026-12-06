@@ -271,8 +271,8 @@ export function apply(ctx, config = {}) {
       name: 'sonata-correct',
       command: 'correct',
       kind: 'inject',
-      descriptionKey: 'cmd.spec',
-      hintKey: 'hint.spec',
+      descriptionKey: 'cmd.correct',
+      hintKey: 'hint.correct',
       persona: personas.correct,
       defaultScope: 'project',
       buildText: ({ rawInput, agent, locale }) => [
