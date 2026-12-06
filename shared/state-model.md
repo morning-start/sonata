@@ -4,8 +4,9 @@ A scenario says: **WHEN** something happens, **THEN** something is true. It says
 state the system is in before or after, and that is where half the contradictions live: two
 scenarios that cannot both hold, a state nothing exits, a transition nobody can trigger.
 
-Source: [`cursor/plugins` — pstack](https://github.com/cursor/plugins/tree/main/pstack)
-`statechart` (MIT). The three questions and the table shape are ours.
+Source: this table is **ours** — written for scenario cards. The name `statechart` belongs to a
+different pstack skill (TLA+ / Lean 4 formal modelling, MIT); borrowing the name made this note look
+like a port of that work, and it is not. Renamed so nobody cites the wrong origin.
 
 ## Three questions per capability
 

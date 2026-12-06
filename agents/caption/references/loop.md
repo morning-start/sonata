@@ -22,6 +22,9 @@ first compaction, and a plan you only narrate cannot be diffed against what the 
 
 Five rules make it a plan rather than a wish:
 
+- **An outcome is a predicate, not a sentence.** `tests green`, `reverted`, `pixel-diff 0`, `INCONCLUSIVE`,
+  `open` — something a machine or a person can evaluate without reading your prose. "done" is not a
+  predicate; it is a claim to be checked.
 - **An outcome with its check on the same line.** No gate, no item — that is a note, and notes go
   in the entry. One item needing two gates is two items.
 - **`deps` and `owner` are the scheduler.** Ready means every dep is `[x]` and no one owns it.

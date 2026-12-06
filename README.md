@@ -172,7 +172,7 @@ agents/pua/
 | --- | --- | --- |
 | [shared/principles.md](shared/principles.md) | 12 条原则：证明它工作、先减后加、修根因、可验证单元、测行为不测实现、幂等、先迁移后删、守边界、先建模再加字段、读者负担、上下文窗口、攻击前提 | caption 的 `loop.md`、`evidence.md` |
 | [shared/verification.md](shared/verification.md) | 门禁怎么选：四个问题、证据三级（走到入口 / 单测 / 只读代码）、怎么证明一个新守卫、「门禁绿但功能没在」 | caption 的 `evidence.md` |
-| [shared/statechart.md](shared/statechart.md) | 场景卡缺的那张表：from / trigger / to / who / **非法孪生**——非法转移是需求，该进 spec delta | product 的 `scenario-cards.md` |
+| [shared/state-model.md](shared/state-model.md) | 场景卡缺的那张表：from / trigger / to / who / **非法孪生**——非法转移是需求，该进 spec delta | product 的 `scenario-cards.md` |
 
 三条规矩：**不能放 `agents/` 下**（那里每个目录都被当作角色，要求 < 9KB 的 `AGENT.md` 和一份评测用例）；**从 references 指过去**，不占 `AGENT.md` 的字符预算；**必须可达**——测试会走一遍 references，没人引用的共享材料算红。
 

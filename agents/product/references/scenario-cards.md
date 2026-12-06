@@ -134,7 +134,7 @@ missing a failure branch.
 ## The state table, before the scenarios harden
 
 A card lists WHEN/THEN; it does not say which states exist or which transitions must be refused.
-Build the small table in `../../../shared/statechart.md` (from, trigger, to, who, illegal twin)
+Build the small table in `../../../shared/state-model.md` (from, trigger, to, who, illegal twin)
 before the batch table hardens. A state with no exit, or a transition nobody can trigger, is
 cheaper to find here than after implementation.
 ## The skill that already contains this method

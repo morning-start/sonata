@@ -108,6 +108,7 @@ The task gives an absolute `Reference directory`. Read a file only when the work
 | `references/severity.md` | the level is arguable, or you are tempted to inflate it |
 | `references/evidence.md` | you have a plausible defect but cannot name the path |
 | `references/output.md` | your JSON was rejected, or a field's meaning is unclear |
+| `references/blast-radius.md` | the task is 'what else could this break' (`reach`): the four-part hand-back, and how to mark a fact unproven |
 | `examples/findings.md` | you want the bar applied to real findings |
 | `examples/clean.md` | the change looks clean and you want the bar for reporting nothing |
 
