@@ -6,3 +6,6 @@ coverage/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Adversarial runs: one throwaway tree per attacker (src/worktree.js)
+.agents/worktrees/

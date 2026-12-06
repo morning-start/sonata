@@ -27,6 +27,7 @@ import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGat
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
 import { SURFACE } from '../index.js'
 import { describeSurface } from '../src/surface.js'
+import { create, listManaged, remove, replayWorkingTree } from '../src/worktree.js'
 import { archiveAll, archiveChange, checkChange } from '../src/spec-check.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
@@ -1432,6 +1433,23 @@ test('shared notes exist and are reachable from a persona', () => {
   }
 })
 
+test('worktrees isolate an attacker and clean up after themselves', () => {
+  // Integration on this repo, because the thing being tested is git itself. A tree that leaks looks
+  // exactly like a run that found nothing, so the only useful assertion is create → use → gone.
+  const name = 'probe-test'
+  const path = create({ repo: ROOT, name })
+  try {
+    assert(existsSync(join(path, 'index.js')), 'the tree holds a checkout of the same commit')
+    assert(join(path).includes('.agents'), 'trees live under .agents/worktrees')
+    const replay = replayWorkingTree({ repo: ROOT, path })
+    assert(replay && typeof replay.patched === 'boolean', 'the working tree replay reports what it did')
+    assert(listManaged(ROOT).some((entry) => entry.includes(name)), 'a managed tree is listable by name')
+  } finally {
+    assert(remove({ repo: ROOT, path }), 'removal leaves no directory behind')
+  }
+  assert(!existsSync(path), 'and the path is really gone')
+  assert(!listManaged(ROOT).some((entry) => entry.includes(name)), 'the registration is gone too')
+})
 test('each persona is injected with its declared surface', () => {
   const readOnly = describeSurface({ tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] })
   assert(readOnly.includes('Paths you may write: nothing'), 'a read-only role says so in words')
