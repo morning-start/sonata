@@ -9,6 +9,7 @@ import { parseReport, renderReport } from './src/report.js'
 import { collectMergeFacts, renderMergeFacts } from './src/merge.js'
 import { buildSpecText, buildVerifyText, specDirectory } from './src/spec.js'
 import { archiveAll, archiveChange, checkChange } from './src/spec-check.js'
+import { describeSurface } from './src/surface.js'
 import { buildPua, flavorList, resolveFlavor } from './src/pua.js'
 import { buildDesignText, resolveDesignInput } from './src/product.js'
 import { listLedgers, parseLedger, resolveLedger, runPhase, splitCaptionInput } from './src/caption.js'
@@ -80,6 +81,13 @@ export function apply(ctx, config = {}) {
     spec: loadPersona('spec'),
     product: loadPersona('product'),
     pua: loadPersona('pua'),
+  }
+
+  // Every persona carries its declared surface. `SURFACE` masks a spawned child; this block is what
+  // an in-session command reads, and both come from one source so a role cannot claim what it lacks.
+  for (const [key, entry] of Object.entries(personas)) {
+    const surface = SURFACE['sonata-' + key]
+    if (surface) entry.text = entry.text.trimEnd() + '\n' + describeSurface(surface)
   }
 
   /** agentId -> { controller, label, startedAt } for the isolated runs. */

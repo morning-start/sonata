@@ -26,6 +26,7 @@ import { listLedgers, parseDispatch, parseLedger, resolveLedger, runPhase, split
 import { appendGateRun, gateCommandOf, parseGateRuns, splitCommand, summarizeGate } from '../src/gate.js'
 import { classify, parseHunks, parseNameStatus } from '../src/merge.js'
 import { SURFACE } from '../index.js'
+import { describeSurface } from '../src/surface.js'
 import { archiveAll, archiveChange, checkChange } from '../src/spec-check.js'
 import { apply, name as pluginName } from '../index.js'
 import { Journal } from '../src/journal.js'
@@ -1430,6 +1431,16 @@ test('shared notes exist and are reachable from a persona', () => {
   }
 })
 
+test('each persona is injected with its declared surface', () => {
+  const readOnly = describeSurface({ tools: ['read', 'grep', 'glob'], writes: [], spawns: false, skills: [] })
+  assert(readOnly.includes('Paths you may write: nothing'), 'a read-only role says so in words')
+  assert(readOnly.includes('Dispatch subagents: no'), 'and says it cannot fan out')
+  const builder = describeSurface({ tools: ['read', 'write'], writes: ['docs/spec/**'], spawns: true, skills: ['ui-design'] })
+  assert(builder.includes('docs/spec/**'), 'the write prefixes are named')
+  assert(builder.includes('at most 3 children per wave'), 'the dispatch cap is stated')
+  assert(builder.includes('ui-design'), 'its skills are named')
+  assert(read('index.js').includes('describeSurface(surface)'), 'index.js composes the block into every persona')
+})
 test('every command declares a surface, and read-only means empty writes', () => {
   // An undeclared surface is the dangerous state: it silently means "every tool". The table is
   // declarative today, so this test is the only thing keeping it honest.
