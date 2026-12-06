@@ -1416,7 +1416,7 @@ test('shared notes exist and are reachable from a persona', () => {
   // case). The reachability check is the whole point: a shared note no persona names is dead weight.
   const dir = join(ROOT, 'shared')
   const files = readdirSync(dir).filter((name) => name.endsWith('.md'))
-  assertEqual(files.length, 3, `three shared notes: ${files.join(', ')}`)
+  assertEqual(files.length, 4, `four shared notes: ${files.join(', ')}`)
   for (const file of files) {
     const text = read(`shared/${file}`)
     assert(text.startsWith('# '), `${file} needs a level-1 heading`)

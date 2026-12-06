@@ -90,3 +90,9 @@ done.
 `specs/<capability>.md` — `capability` names a surface the product owns (`theme`, `checkout`,
 `batch-read`), not a layer (`api`, `utils`). If two changes both touch the same capability, they
 edit the same file; that is what makes conflicts visible.
+## The shared authoring note
+
+Two roles have to see the same definition of done — the one that writes the change and the one that
+builds it — so the method lives in `../../../shared/spec-authoring.md`: the four files, the three
+delta states, what a requirement must carry, and the three cases where writing no change is the right
+answer. Read it before drafting; the format below is only the mechanical part.

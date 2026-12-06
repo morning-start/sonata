@@ -665,6 +665,8 @@ export function apply(ctx, config = {}) {
  * cannot narrow the host session it is injecting into. `writes` and `spawns` are asserted here so
  * a role that claims to be read-only has to stay read-only in the table too.
  */
+// skills is advisory, not enforced: a spawned child inherits the session's skill catalog (the
+// subagent service has no skill option), so a role only uses a skill its persona tells it to load.
 export const SURFACE = {
   'sonata-review': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },
   'sonata-simplify': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**'], spawns: false, skills: [] },

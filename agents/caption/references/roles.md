@@ -45,3 +45,9 @@ persona is the contract, the brief is the scope. No command has to run.
 - To avoid a decision of your own ("let product decide whether to do this") — that is your job.
 - As a second opinion on code you just wrote — that is review's job, not a vote.
 - For something you can read in one file in one minute. Dispatching costs a whole context.
+## Two skills worth naming
+
+- **`scenario-driven-product-design`** — when the program still needs a direction call, that is the
+  product persona's method; it produces scenarios and a batch table, not a plan you can execute.
+- **`ui-design`** — only for a slice that actually has a screen. Loading it for a backend slice costs
+  context and buys nothing.

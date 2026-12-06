@@ -137,3 +137,9 @@ A card lists WHEN/THEN; it does not say which states exist or which transitions 
 Build the small table in `../../../shared/statechart.md` (from, trigger, to, who, illegal twin)
 before the batch table hardens. A state with no exit, or a transition nobody can trigger, is
 cheaper to find here than after implementation.
+## The skill that already contains this method
+
+`scenario-driven-product-design` is in the session skill catalog and covers the same ground more
+fully (role matrix, capability states, scenario enumeration, batching). Load it when the work is a
+whole product rather than one capability; the four base maps in this directory are the compressed
+path for a single decision.
