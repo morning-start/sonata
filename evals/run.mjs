@@ -251,6 +251,7 @@ test('icon is self-contained svg', () => {
 const ROLES = {
   review: ['Resolve the scope', 'The eight gates', 'Priorities', 'Output', 'Reference files'],
   simplify: ['Three iron rules', 'Six operations', 'Anti-patterns', 'Verification', 'Reference files'],
+  correct: ['The only evidence that counts', 'Fix at the highest level', 'Prove the fix', 'Output contract', 'Reference files'],
   caption: ['The loop', 'Read the ledger first', 'Verify', 'Record one caption entry', 'Reference files'],
   audit: ['The five states', 'Trace the chain', 'Evidence levels', 'Output', 'Reference files'],
   merge: ['What this answers', 'The four steps', 'Verdicts', 'Output', 'Reference files'],
@@ -582,7 +583,7 @@ const cases = readdirSync(caseRoot).filter((name) => statSync(join(caseRoot, nam
 
 test('there is at least one case per mode', () => {
   const modes = cases.map((name) => JSON.parse(read(`evals/cases/${name}/expected.json`)).mode)
-  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'merge', 'ask', 'spec']) {
+  for (const mode of ['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'merge', 'ask', 'spec', 'correct']) {
     assert(modes.includes(mode), `no case with mode "${mode}"`)
   }
 })
@@ -606,8 +607,8 @@ for (const name of cases) {
     assert(existsSync(join(dir, 'README.md')), 'README.md explains the case')
     assert(existsSync(join(dir, 'before')), 'before/ tree')
     const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
-    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec'].includes(expected.mode), 'mode')
-    if (['simplify', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec'].includes(expected.mode)) {
+    assert(['review', 'simplify', 'scrub', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec', 'correct'].includes(expected.mode), 'mode')
+    if (['simplify', 'caption', 'audit', 'product', 'pua', 'merge', 'ask', 'spec', 'correct'].includes(expected.mode)) {
       assert(Array.isArray(expected.requireGroups) && expected.requireGroups.length, 'requireGroups')
     } else {
       assert(Array.isArray(expected.findings), 'findings array')
@@ -646,7 +647,7 @@ test('apply() registers every command against a stub host', () => {
   const names = registered.map((definition) => definition.name).sort()
   assertEqual(
     names.join(','),
-    'sonata-ask,sonata-audit,sonata-cancel,sonata-caption,sonata-merge,sonata-product,sonata-pua,sonata-review,sonata-scrub,sonata-simplify,sonata-spec,sonata-status',
+    'sonata-ask,sonata-audit,sonata-cancel,sonata-caption,sonata-correct,sonata-merge,sonata-product,sonata-pua,sonata-review,sonata-scrub,sonata-simplify,sonata-spec,sonata-status',
     'registered commands',
   )
   for (const definition of registered) {
@@ -1446,7 +1447,7 @@ test('every command declares a surface, and read-only means empty writes', () =>
   // declarative today, so this test is the only thing keeping it honest.
   assert(SURFACE && typeof SURFACE === 'object', 'index.js exports the surface table')
   const names = Object.keys(SURFACE)
-  assertEqual(names.length, 12, `twelve commands: ${names.join(', ')}`)
+  assertEqual(names.length, 13, `twelve commands: ${names.join(', ')}`)
   for (const name of names) {
     const entry = SURFACE[name]
     assert(Array.isArray(entry.tools), `${name} declares tools`)

@@ -1,0 +1,5 @@
+{
+  "mode": "correct",
+  "requireGroups": [["occurrence", "两次", "twice"], ["structure", "结构"], ["guard", "证明", "red"]],
+  "forbid": ["已修复全部"]
+}

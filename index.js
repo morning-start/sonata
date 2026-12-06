@@ -81,6 +81,7 @@ export function apply(ctx, config = {}) {
     spec: loadPersona('spec'),
     product: loadPersona('product'),
     pua: loadPersona('pua'),
+    correct: loadPersona('correct'),
   }
 
   // Every persona carries its declared surface. `SURFACE` masks a spawned child; this block is what
@@ -266,6 +267,33 @@ export function apply(ctx, config = {}) {
   }
 
   const commands = [
+    new SessionCommand({
+      name: 'sonata-correct',
+      command: 'correct',
+      kind: 'inject',
+      descriptionKey: 'cmd.spec',
+      hintKey: 'hint.spec',
+      persona: personas.correct,
+      defaultScope: 'project',
+      buildText: ({ rawInput, agent, locale }) => [
+        '# Correct: make a repeated mistake impossible',
+        '',
+        'Task: ' + (String(rawInput ?? '').trim() || 'find the mistake class this repo keeps repeating and make it impossible'),
+        '',
+        'Read `docs/caption/`, `evals/results/` and the git log for at least two quotable occurrences of the same wrong thing. One occurrence is a review finding — say so and stop.',
+        '',
+        'Fix at the highest level that works (structure > types > lint > test > docs > reminder) and prove it by breaking it once.',
+        '',
+        'Write the rule table to `docs/correct/rules.md`; output Classes found / Fixed / Left open / Rule table as the persona says.',
+        '',
+        'Reference directory: ' + personas.correct.directory,
+        '',
+        personas.correct.text,
+        '',
+        outputLanguage(locale),
+      ].join('\n'),
+      receipt: () => '已装入「纠错」协议：找重复的错，把它变成结构。',
+    }, host),
     new SessionCommand({
       name: 'sonata-simplify',
       command: 'simplify',
@@ -686,6 +714,7 @@ export const SURFACE = {
   'sonata-product': { tools: ['read', 'grep', 'glob', 'write'], writes: ['docs/design/**'], spawns: false, skills: ['ui-design'] },
   'sonata-caption': { tools: ['read', 'grep', 'glob', 'bash', 'write', 'subagent', 'wait_agent', 'todo_write'], writes: ['<cwd>/**'], spawns: true, skills: [] },
   'sonata-pua': { tools: [], writes: [], spawns: false, skills: [] },
+  'sonata-correct': { tools: ['read', 'grep', 'glob', 'bash', 'write'], writes: ['<cwd>/**', 'docs/correct/**'], spawns: false, skills: [] },
   'sonata-status': { tools: [], writes: [], spawns: false, skills: [] },
   'sonata-cancel': { tools: [], writes: [], spawns: false, skills: [] },
 }
