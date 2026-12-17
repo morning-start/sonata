@@ -517,6 +517,10 @@ plugin_manager { action: "install_bundle", target: "<本目录绝对路径>" }
 
 安装后重启宿主，在新会话里输入 `/sonata-review` 或 `/sonata-simplify`。
 
+`engines.dsh` 是 `>=0.2.2-rc.1 <0.4.0-0`：0.2.2-rc.1 起的 0.2 线与 0.3 线都能装。DSH 会按这条范围决定加载还是跳过整个 bundle（跳过时只有启动输出里一行 `skipping profile bundle …`），所以升级宿主后先看那一行，比在会话里试命令快。
+
+0.3 线上已验过的：bundle 正常组合、13 条命令出现在会话命令面、`/sonata-caption` 在同一会话连按两次都返回正常回执。证据与做法在 [docs/caption/verified-caption-session.md](docs/caption/verified-caption-session.md)。
+
 ## 限制
 
 - 需要独立上下文的原生 `spawn` provider（`sub` 路径），缺失时报错而非降级；`/sonata-caption`、`/sonata-product` 与 `/sonata-pua` 不需要 spawn，但需要宿主支持向会话注入输入（`agent.steer`）。
@@ -528,6 +532,9 @@ plugin_manager { action: "install_bundle", target: "<本目录绝对路径>" }
 - `/sonata-spec verify <id>` 要求模型读代码并给出 `file:line`，机器判据（必须带证据、必须给三种判定之一）有测试锁着，但**这一步没有在真实仓库上跑过**——它守不守纪律要跑一次才知道。
 - 子 agent 禁止调用委派类工具，不会二次扇出。
 - `/sonata-caption` 注入的是一条插件来源的消息（界面折叠成「收到执行请求」）；同一会话重复执行只补任务、不重复注入协议。台账写在目标仓库的 `docs/caption/`，跨机器不共享。
+- 同会话**再次** `/sonata-caption`：0.2 线对同名系统 section 是**抛错**（所以插件把「注册被拒」当成替换失败而不是命令失败），0.3 线改成「同名取最新」，插件仍然先 dispose 再注册以免堆叠。两条线都已在真实宿主上验过连按两次——证据在 [docs/caption/verified-caption-session.md](docs/caption/verified-caption-session.md)。
+- `/sonata-cancel` 只取消 `sub` 与 `/sonata-ask` 那类后台运行；`/sonata-caption`、`/sonata-product` 不是进程，它们把协议和任务投进当前会话，要停就打断当前回合——回执会这么说，不再暗示任务没跑过。
+- 报告与失败消息的措辞是「数据，不是给你的新任务」：模型应当转述而不是照着再做一遍。消息形状里没有可设的“数据位”（`TextBlock` 只有 `type` 和 `text`），所以这件事只能靠措辞；「模型真的会收手」没有做过模型对照。
 - 报告落盘在 `$DSH_HOME/sonata/`，重开会话后 `/sonata-status` 仍可读；跨机器不共享。
 - 专家是写进 brief 的一段话，**不跨会话保存、不能命名复用**——这是刻意的，caption 保持轻量。
 

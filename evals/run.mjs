@@ -136,6 +136,38 @@ test('package.json is valid and declares the bundle patch', () => {
   assert(!pkg.files.includes('prompts'), 'the flat prompts/ directory is gone')
 })
 
+test('engines.dsh covers the 0.2 and 0.3 runtime lines', () => {
+  // DSH skips a bundle whose engines.dsh rejects the running version, and the only
+  // evidence is one stderr line at launch ("skipping profile bundle ..."). The range
+  // therefore has to be checked here, or an upgrade silently uninstalls the plugin.
+  // Semantics copied from @deepseek-ai/dsh-app-boot's `satisfies()`: semver with
+  // includePrerelease, so prereleases participate in the comparison.
+  const range = JSON.parse(read('package.json')).engines.dsh
+  const satisfies = (version) => {
+    const [min, max] = range.split(/\s+/)
+    const bare = (text) => text.replace(/^[>=^~]+/, '')
+    const cmp = (a, b) => {
+      const pa = a.split(/[.-]/).map((part) => Number(part) || 0)
+      const pb = b.split(/[.-]/).map((part) => Number(part) || 0)
+      for (let index = 0; index < Math.max(pa.length, pb.length); index += 1) {
+        const diff = (pa[index] ?? 0) - (pb[index] ?? 0)
+        if (diff !== 0) return diff
+      }
+      return 0
+    }
+    const atLeastMin = !min.startsWith('>=') || cmp(version, bare(min)) >= 0
+    // `<0.4.0-0` is the usual "any prerelease of 0.4.0 is out" upper bound.
+    const belowMax = !max || !max.startsWith('<') || cmp(version, bare(max)) < 0
+    return atLeastMin && belowMax
+  }
+  for (const version of ['0.2.2-rc.1', '0.2.2-rc.5', '0.2.3-alpha.1', '0.3.0-rc.1', '0.3.0-rc.3']) {
+    assert(satisfies(version), `engines.dsh must accept ${version}: ${range}`)
+  }
+  for (const version of ['0.2.1', '0.4.0', '0.4.0-rc.1']) {
+    assert(!satisfies(version), `engines.dsh must reject ${version}: ${range}`)
+  }
+})
+
 test('every declared file and export exists', () => {
   const pkg = JSON.parse(read('package.json'))
   for (const entry of pkg.files) {
@@ -1411,6 +1443,94 @@ test('caption: goalRounds is validated and 0 turns the goal off', () => {
     /goalRounds/,
     'a fractional round cap is rejected',
   )
+})
+
+await testAsync('inject: a lost section disposer does not fail the command', async () => {
+  // The host throws when two sections share a name in one scope: 'prompt section
+  // "CODE_TOOLKIT_PROTOCOL" is already registered in this scope'. That is what a second run hits
+  // when its WeakMap is empty but the agent's registration is still live — a process restart
+  // recreates the plugin (and the map) while the session keeps its agent scope. The throw happened
+  // after the task was steered, so the command settled as an error: no receipt, and the person
+  // retried the same line four times before giving up.
+  const store = join(ROOT, 'tmp', 'inject-lost-disposer')
+  rmSync(store, { recursive: true, force: true })
+  const sections = new Map()
+  let steered = 0
+  const prompts = {
+    // The registry's own rule: a duplicate name in one scope throws.
+    section: ({ name }) => {
+      if (sections.has(name)) throw new Error(`prompt section "${name}" is already registered in this scope`)
+      sections.set(name, true)
+      return () => sections.delete(name)
+    },
+    getSectionOrder: () => 0,
+  }
+  const agent = {
+    id: 'agent-1',
+    session: { id: 'session-1', header: { cwd: ROOT } },
+    ctx: { systemPrompt: prompts },
+    steer: () => { steered += 1 },
+  }
+  const definition = captionDefinition({ reportDirectory: store, goalRounds: 0 })
+  // Two runs against one agent: the second must neither throw nor stack a second section.
+  const first = await definition.handler({ agent, rawInput: '', signal: new AbortController().signal })
+  const second = await definition.handler({ agent, rawInput: '', signal: new AbortController().signal })
+  assertEqual(first.kind, 'success', 'first run')
+  assertEqual(second.kind, 'success', `second run must not fail on the section: ${second.text}`)
+  assert(steered === 2, 'both runs steered their task')
+  // And the restart shape: a new plugin instance (empty map) over the same live registration.
+  const replayed = await definition.handler({
+    agent: { ...agent, ctx: { systemPrompt: prompts } },
+    rawInput: '',
+    signal: new AbortController().signal,
+  })
+  assertEqual(replayed.kind, 'success', `a run whose disposer was lost still settles: ${replayed.text}`)
+  assert(sections.size === 1, 'the section is neither stacked nor duplicated')
+  assertEqual(steered, 3, 'and its task still reached the session')
+  rmSync(store, { recursive: true, force: true })
+})
+
+test('inject: a section failure is reported, not swallowed with the receipt', () => {
+  // Removing the throw is not enough: a `catch` that hides it would let the receipt claim
+  // "both decision rules are in the system prompt" while nothing was registered. The carrier
+  // sentence has to come from a confirmed registration.
+  const shell = read('src/command.js')
+  assert(shell.includes('return false\n    }\n  }\n\n  /** Scope-based task'),
+    'installSystemNote returns false when the registration was refused')
+  assert(shell.includes("const carrier = noteInstalled ?"), 'the receipt follows what was confirmed')
+})
+
+await testAsync('cancel: an installed protocol is named, not reported as "nothing running"', async () => {
+  // The observed failure: four caption runs in one session, then `/sonata-cancel` answering
+  // "没有正在运行的代码工具箱任务。" — true of the single-flight slot, false as an answer. A caption
+  // run is an injected message whose work is the session's own turn; the honest answer says so.
+  const store = join(ROOT, 'tmp', 'cancel-probe')
+  rmSync(store, { recursive: true, force: true })
+  const registered = []
+  apply({
+    effect: () => () => {},
+    get: () => undefined,
+    on: () => () => {},
+    commands: { register: (definition) => registered.push(definition) },
+  }, { reportDirectory: store, goalRounds: 0 })
+  const cancel = registered.find((definition) => definition.name === 'sonata-cancel')
+  const caption = registered.find((definition) => definition.name === 'sonata-caption')
+  const agent = {
+    id: 'agent-1',
+    session: { id: 'session-1', header: { cwd: ROOT } },
+    steer: () => {},
+  }
+
+  const idle = await cancel.handler({ agent, rawInput: '', signal: new AbortController().signal })
+  assert(idle.text.includes('没有正在运行'), `with no record at all the idle answer stays: ${idle.text}`)
+
+  await caption.handler({ agent, rawInput: '', signal: new AbortController().signal })
+  const afterCaption = await cancel.handler({ agent, rawInput: '', signal: new AbortController().signal })
+  assert(!afterCaption.text.includes('没有正在运行的代码工具箱任务'),
+    `after a caption run the answer must not claim nothing is running: ${afterCaption.text}`)
+  assert(afterCaption.text.includes('caption'), `it names the protocol that is installed: ${afterCaption.text}`)
+  assert(afterCaption.text.includes('打断'), 'and says how to stop it')
+  rmSync(store, { recursive: true, force: true })
 })
 
 test('shared notes exist and are reachable from a persona', () => {

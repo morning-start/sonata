@@ -189,6 +189,17 @@ node evals/score.mjs --case 03-shared-retry-counter --report tmp/eval/03/with/re
 
 这个插件用到的宿主 API 都在 `docs/tooling-map.md` 的模块表里（`ctx.commands`、`ctx.subagents.startActivation`、`ctx.tools.restrict` / `ctx.tools.get`、`ctx.systemPrompt.section`、`ctx.on('agent/created')`、`ctx.get('settings')`、`ctx.effect`），它们随 DSH 版本变。动它们之前先加载 `dsh-doc` 技能，读当前安装版本的文档和源码，别凭记忆写。要新增一个宿主能力时，先查 `cordis_inspect_query` 的服务目录，别先写代码。
 
+## 宿主升级之后
+
+升级 DSH 不是"改个 `engines.dsh` 就完事"，按顺序做四件，少一件就可能拿着旧结论发版：
+
+1. **先看 bundle 有没有被 skip**。`dsh --profile <有本插件的 profile> --dump-config 2>&1 | Select-String 'skipping|incompatible'`。范围不覆盖新版本时，整包被跳过，只在启动输出里留一行 `skipping profile bundle "@morning-start/dsh-sonata"`，会话里表现为"命令不见了"。
+2. **读升级指南按区间读**，不是只读最新一节：`$DSH_INSTALL_DIR/docs/upgrade-guide/README.md` 里 `v<T>` 一节讲的是**从 vT 升到下一个版本**要改什么，从旧版本升到新版要逐节过。只挑涉及本插件接口的条目读（`ctx.commands`、`ctx.systemPrompt.section`、`ctx.subagents`、`ctx.goals`、`ctx.tools`、消息形状）。
+3. **核对实际用到的契约，而不是只看名字还在**。已经踩过的：`TextBlock` 只有 `type` 和 `text`（不要给它加"数据位"）；`systemPrompt.section` 同名重复注册在 0.2.x 抛错、0.3 改成取最新；`subagents` 的 `childId` 要求 provider `continuable`。这些都要对着当版源码确认，别沿用旧假设。
+4. **在真宿主里验到命令真的跑**。`npm test` 绿只证明插件自己的代码自洽。最低证据是：命令出现在会话命令面（`ctx.commands.list(agent)`）、执行一次拿到 `kind: success` 与正常回执。做法见 `docs/caption/verified-caption-session.md`（沙盒 + Host 级探针 + `session/create`）。
+
+两条边界：**不要为了通过兼容检查去申请版本豁免**——那是把风险转嫁给用户，正确做法是修范围或修代码；**不要因为 `dsh_plugin_check` 的 `patch-scope` 警告就把本插件塞进某个预设**——实测预设内挂载时会话命令面看不到这些命令，它是 Host 级工具。
+
 ## 不要做
 
 - 不要给一次性命令加循环、台账或审核门禁：它们是一次单独的行动，套上 caption 的契约只会多一层空转。

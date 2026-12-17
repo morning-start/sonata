@@ -679,12 +679,33 @@ export function apply(ctx, config = {}) {
       name: 'sonata-cancel',
       kind: 'local',
       descriptionKey: 'cmd.cancel',
-      run: ({ agent, t, host: h }) => {
+      /**
+       * Stop what this command can actually stop.
+       *
+       * The single-flight slot holds an isolated run (`sub`, or `/sonata-ask`). An injected protocol —
+       * caption above all — is not in that slot: it is a message already in the session, and its work
+       * is the session's own turn. Saying "nothing is running" there is true and useless: the person
+       * watched a caption run go wrong and asked for it to stop. So when there is no slot but the
+       * session's last record is an installed protocol, the answer names what can stop it instead of
+       * implying the run never existed.
+       */
+      run: async ({ agent, t, host: h }) => {
         const key = sessionKey(agent)
         const entry = key ? h.running.get(key) : undefined
-        if (!entry) return { kind: 'success', text: t('cancel.none') }
-        entry.controller.abort()
-        return { kind: 'success', text: t('cancel.done') }
+        if (entry) {
+          entry.controller.abort()
+          return { kind: 'success', text: t('cancel.done') }
+        }
+        const record = key ? await h.journal.read(key).catch(() => undefined) : undefined
+        if (record?.state === 'installed') {
+          return { kind: 'success', text: t('cancel.injected').replace('{command}', record.command ?? '') }
+        }
+        if (record?.state === 'submitted' || record?.state === 'running') {
+          // A record without a live slot: the process restarted under it, or the run died. Aborting
+          // nothing would be a lie, so say where the record stands instead.
+          return { kind: 'success', text: t('cancel.stale') }
+        }
+        return { kind: 'success', text: t('cancel.none') }
       },
     }, host),
   ]

@@ -9,3 +9,6 @@ Thumbs.db
 
 # Adversarial runs: one throwaway tree per attacker (src/worktree.js)
 .agents/worktrees/
+
+# Sandbox index written by the sandbox tool (data lives in the system temp dir)
+.dsh-sandbox.json

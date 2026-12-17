@@ -99,8 +99,18 @@ export class SessionCommand {
     // the next load. Build it the same way every other delivery does.
     await agent.steer(userMessage(spec.buildText({ rawInput, agent, locale, host, installed })))
 
-    const noteInstalled = this.installSystemNote(agent, { installed })
-    const goalOpened = this.armGoal(agent, { rawInput })
+    // Everything below is bookkeeping that the *person* can see fail. A throw after the message
+    // was steered settles the command as an error, so the host renders the exception text and the
+    // receipt — including the part that says a goal was opened — never appears. Nothing in here is
+    // worth losing the delivery over: report a degraded command instead.
+    let noteInstalled = false
+    let goalOpened = false
+    try {
+      noteInstalled = this.installSystemNote(agent, { installed })
+      goalOpened = this.armGoal(agent, { rawInput })
+    } catch {
+      /* the protocol is already in the message; the two carriers are extra */
+    }
 
     if (sessionId) {
       await host.journal
@@ -171,6 +181,14 @@ export class SessionCommand {
    * Put the run's decision rules where they cannot decay: a system section, the same carrier
    * an isolated child gets. A host without the service, or an agent without a context, is left
    * alone — the steered protocol is still there, just weaker.
+   *
+   * Returns whether the section was **confirmed** rather than merely attempted. The host throws on
+   * a duplicate name ("prompt section \"…\" is already registered in this scope"), and the section
+   * list belongs to the agent's scope, not to this WeakMap: a second run whose disposer was lost
+   * (the process restarted between runs, so the agent was recreated but the registration is still
+   * live) would otherwise throw out of the handler, and the task steered a line earlier would be
+   * delivered with no protocol behind it. A duplicate is therefore a *replacement attempt*, not a
+   * failure: the session keeps the section it already has.
    */
   installSystemNote(agent, { installed }) {
     const { spec } = this
@@ -180,14 +198,23 @@ export class SessionCommand {
     const text = spec.systemNote({ installed })
     if (!text) return false
     // Replace, never stack: two copies of the same rules is a reason to disagree with itself.
-    PROTOCOL_DISPOSERS.get(agent)?.()
-    const dispose = prompts.section({
-      name: PROTOCOL_SECTION,
-      order: prompts.getSectionOrder?.(PROTOCOL_SECTION) ?? 0,
-      text,
-    })
-    PROTOCOL_DISPOSERS.set(agent, typeof dispose === 'function' ? dispose : () => {})
-    return true
+    try {
+      PROTOCOL_DISPOSERS.get(agent)?.()
+    } catch {
+      /* the disposer of a dead agent throws; the registration itself is what matters */
+    }
+    PROTOCOL_DISPOSERS.delete(agent)
+    const order = prompts.getSectionOrder?.(PROTOCOL_SECTION) ?? 0
+    try {
+      const dispose = prompts.section({ name: PROTOCOL_SECTION, order, text })
+      PROTOCOL_DISPOSERS.set(agent, typeof dispose === 'function' ? dispose : () => {})
+      return true
+    } catch {
+      // Still registered, with whatever text the earlier run put there. Replace it through the one
+      // mutation a scoped registry offers: register in a child scope is the host's business, so
+      // the durable carrier is the steered message, and the honest answer is "not confirmed".
+      return false
+    }
   }
 
   /** Scope-based task: inline by default, isolated with `sub`. */

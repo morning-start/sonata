@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.0 — 2026-12-17
+
+**DSH 0.3 support, and four fixes the real sessions asked for.** No command was renamed and no
+contract changed; the shapes the commands accept are the same.
+
+- **`engines.dsh` is `>=0.2.2-rc.1 <0.4.0-0`.** The old upper bound (`<0.3.0-0`) made DSH 0.3 skip
+  the whole bundle, and the only evidence is one launch line: `skipping profile bundle
+  "@morning-start/dsh-sonata"`. A test now pins the range, so an upgrade cannot silently uninstall
+  the plugin again.
+- **`/sonata-caption` twice in one session no longer fails.** The host throws when a prompt section
+  name is registered twice in one scope (0.2.x), and the plugin's disposer only lives as long as the
+  process. A refused registration is now treated as a failed *replacement* rather than a failed
+  command, and the receipt only claims "both rules are in the system prompt" when the registration
+  was accepted. Verified on 0.3.0-rc.3: two consecutive runs in one session, both `success`.
+- **Delivered reports and failures say they are data, not a task.** The wording is the only lever —
+  DSH's `TextBlock` carries just `type` and `text`, so there is no data bit to set (an earlier
+  attempt in this branch added one; it was a field the host never reads and has been removed).
+- **`/sonata-cancel` names what it can actually stop.** An injected protocol (`/sonata-caption`,
+  `/sonata-product`) is not a background run; the answer now says so and tells you to interrupt the
+  turn, instead of "no sonata task is running" after a caption run went wrong.
+- **A child agent can no longer run without its persona** when `agent/created` arrives before the
+  listener; the same attach runs again from the published activation, and stays loud when neither
+  arrives.
+- 180 checks.
+
 ## 1.0.1 — 2026-12-06
 
 - **`/pua` is now `/sonata-pua`.** 1.0.0 left it unprefixed on the theory that a protocol is not a

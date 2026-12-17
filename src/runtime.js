@@ -56,9 +56,17 @@ export async function runIsolatedAgent(ctx, parent, options) {
     : []
   if (Array.isArray(allow) && !allowList.length) throw new Error(t('error.noTools'))
 
+  /**
+   * Attach the persona and the tool mask to one child.
+   *
+   * Idempotent on purpose: `agent/created` may be missed (the child is created
+   * before the parent's context is listening), and the same function is called
+   * once more right after activation resolves, so the run cannot silently
+   * continue as an unrestricted, persona-less agent.
+   */
   let injected = false
-  const stopWatching = ctx.on('agent/created', ({ agent }) => {
-    if (agent.id !== childId) return
+  const attach = (agent) => {
+    if (injected) return
     injected = true
     agent.ctx.systemPrompt.section({
       name: PERSONA_SECTION,
@@ -67,6 +75,10 @@ export async function runIsolatedAgent(ctx, parent, options) {
     })
     if (allowList.length) agent.ctx.tools.restrict({ allow: allowList })
     else if (deny.length) agent.ctx.tools.restrict({ deny })
+  }
+  const stopWatching = ctx.on('agent/created', ({ agent }) => {
+    if (agent.id !== childId) return
+    attach(agent)
   })
 
   let activation
@@ -87,6 +99,13 @@ export async function runIsolatedAgent(ctx, parent, options) {
       delivery: 'caller',
       ...(flat ? request : { request }),
     })
+
+    // The creation event may have arrived before this listener was registered, or
+    // not at all. A host that publishes the child on the activation lets the same
+    // attach run from here instead: the flag makes it happen once, and a host that
+    // exposes nothing keeps the loud failure below rather than a quiet bad run.
+    const published = activation?.agent
+    if (published?.ctx && typeof published.ctx.systemPrompt?.section === 'function') attach(published)
 
     const result = await activation.result
     if (signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' })
